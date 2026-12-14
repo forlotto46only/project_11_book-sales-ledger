@@ -528,14 +528,16 @@ rect.series-2 {
   color: var(--text-2);
 }
 
-.line-table input,
 .line-table select {
   width: 100%;
+  min-width: 14rem;
   box-sizing: border-box;
 }
 
-.line-table .qty-input {
-  min-width: 5rem;
+.line-table input {
+  width: 7rem;
+  box-sizing: border-box;
+  text-align: right;
 }
 
 .line-error {
