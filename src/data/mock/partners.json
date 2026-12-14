@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "items": [
+    {"id":"PT001","name":"구름다리서점","channel":"bookstore","defaultTradeType":"consignment","defaultSupplyRateBp":6700,"active":true},
+    {"id":"PT002","name":"새벽별책방","channel":"bookstore","defaultTradeType":"consignment","defaultSupplyRateBp":7050,"active":true},
+    {"id":"PT003","name":"오솔길문고","channel":"bookstore","defaultTradeType":"consignment","defaultSupplyRateBp":7150,"active":true},
+    {"id":"PT004","name":"물결서림","channel":"bookstore","defaultTradeType":"firm","defaultSupplyRateBp":6600,"active":true},
+    {"id":"PT005","name":"책그늘 본점","channel":"bookstore","defaultTradeType":"consignment","defaultSupplyRateBp":7100,"active":true},
+    {"id":"PT006","name":"책그늘 역전점","channel":"bookstore","defaultTradeType":"consignment","defaultSupplyRateBp":7050,"active":true},
+    {"id":"PT007","name":"들꽃책방","channel":"bookstore","defaultTradeType":"firm","defaultSupplyRateBp":7000,"active":true},
+    {"id":"PT008","name":"고래등서점","channel":"bookstore","defaultTradeType":"consignment","defaultSupplyRateBp":6500,"active":true},
+    {"id":"PT009","name":"한밤의서재","channel":"bookstore","defaultTradeType":"firm","defaultSupplyRateBp":6600,"active":false,"memo":"2026-08-31 거래 종료"},
+    {"id":"PT010","name":"바람개비북스","channel":"online","defaultTradeType":"firm","defaultSupplyRateBp":6400,"active":true},
+    {"id":"PT011","name":"책숲온라인","channel":"online","defaultTradeType":"consignment","defaultSupplyRateBp":6500,"active":true},
+    {"id":"PT012","name":"페이지몰","channel":"online","defaultTradeType":"firm","defaultSupplyRateBp":6000,"active":true},
+    {"id":"PT013","name":"북마루닷컴","channel":"online","defaultTradeType":"consignment","defaultSupplyRateBp":6300,"active":true},
+    {"id":"PT014","name":"읽기쉼표","channel":"online","defaultTradeType":"firm","defaultSupplyRateBp":6300,"active":true},
+    {"id":"PT015","name":"별책부록마켓","channel":"online","defaultTradeType":"consignment","defaultSupplyRateBp":6200,"active":true},
+    {"id":"PT016","name":"누리도서유통","channel":"wholesaler","defaultTradeType":"firm","defaultSupplyRateBp":5550,"active":true},
+    {"id":"PT017","name":"한빛나래물류","channel":"wholesaler","defaultTradeType":"firm","defaultSupplyRateBp":5800,"active":true},
+    {"id":"PT018","name":"동녘책유통","channel":"wholesaler","defaultTradeType":"consignment","defaultSupplyRateBp":5500,"active":true},
+    {"id":"PT019","name":"남쪽바다도서","channel":"wholesaler","defaultTradeType":"firm","defaultSupplyRateBp":5950,"active":true},
+    {"id":"PT020","name":"너른들북센터","channel":"wholesaler","defaultTradeType":"firm","defaultSupplyRateBp":5650,"active":true}
+  ]
+}

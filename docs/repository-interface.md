@@ -104,3 +104,29 @@ export interface Repositories {
 - 시작할 때 `src/data/mock/*.json`을 읽어 메모리에 올린다.
 - 화면에서 입력·수정한 내용은 메모리와 브라우저 `localStorage`에 저장한다. "가상 데이터 초기화" 버튼으로 원본 JSON 상태로 되돌린다.
 - 읽을 때 `schemaVersion`을 확인하고, 버전이 다르면 변환 함수를 거친다.
+
+## 5. 구현 현황 (2026-12-14)
+
+| 위치 | 내용 |
+|---|---|
+| `src/data/repositories.ts` | 위 2장 인터페이스 |
+| `src/data/json/jsonRepositories.ts` | `createJsonRepositories(seed, { storage })` — JSON 구현체. `reset()`으로 원본 복원 |
+| `src/data/json/dataset.ts` | 봉투 읽기·버전 변환(`readEnvelope`), 무결성 검사, 원본 JSON 불러오기 |
+| `src/data/index.ts` | `createAppRepositories()` — 앱에서 쓸 구현체 생성. API로 바꿀 때 이 함수만 고친다 |
+| `src/data/RepositoryProvider.tsx`, `useRepositories.ts` | 화면에 리포지토리를 넣어 주는 React Context |
+| `src/domain/report.ts` | 매출 인식과 집계 (`salesSummary`, `monthlySummary`, `summaryByBook`, `summaryByPartner`, `consignmentBalances`, `findReturns`) |
+| `src/domain/voucherValidation.ts` | 3장의 전표 검증 (`checkVoucherInput` → 오류·경고 목록) |
+| `src/domain/money.ts` | `calcLineAmount` (금액 계산·버림 규칙 단일 정의), `formatRateBp` |
+
+화면에서 쓰는 방법:
+
+```tsx
+const repositories = await createAppRepositories()
+root.render(<RepositoryProvider repositories={repositories}><App /></RepositoryProvider>)
+
+// 컴포넌트 안에서
+const { reports } = useRepositories()
+const summary = await reports.summary({ from: '2026-01-01', to: '2026-12-31' })
+```
+
+참고: 3장 6번의 "잔량 음수 경고"는 `checkVoucherInput`의 `warnings`로 계산된다. 지금 인터페이스의 `create()`는 오류만 막고 경고는 돌려주지 않으므로, 입력 화면에서 저장 전에 경고를 보여 주려면 인터페이스에 확인용 메서드를 추가해야 한다(구조 변경이라 사용자 확인 후 진행).

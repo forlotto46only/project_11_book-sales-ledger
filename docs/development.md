@@ -14,13 +14,25 @@
 ├── src/
 │   ├── main.tsx               # 앱 시작점
 │   ├── App.tsx                # 최상위 화면
-│   └── lib/                   # 화면과 무관한 공용 함수 (예: 금액 표기)
+│   ├── lib/                   # 화면과 무관한 공용 함수 (예: 금액 표기)
+│   ├── domain/                # 도메인 타입·금액 계산·매출 인식·집계·전표 검증 (순수 함수)
+│   └── data/
+│       ├── repositories.ts    # 리포지토리 인터페이스 (화면은 이것만 사용)
+│       ├── index.ts           # createAppRepositories(): 앱에서 쓸 구현체를 만든다
+│       ├── RepositoryProvider.tsx, useRepositories.ts  # React Context 주입
+│       ├── json/              # JSON 구현체 (메모리 + localStorage)
+│       └── mock/              # JSON 가상 데이터 (books, partners, vouchers)
+├── scripts/
+│   └── generate-mock-data.ts  # 가상 데이터 생성 (npm run generate:mock)
 ├── index.html
 ├── vite.config.ts             # Vite·Vitest 설정
 └── eslint.config.js           # ESLint 설정
 ```
 
-도메인 타입, 리포지토리(데이터 접근) 계층, JSON 가상 데이터 폴더는 데이터 모델이 확정된 뒤 추가합니다.
+## 가상 데이터 다시 만들기
+
+`npm run generate:mock`을 실행하면 `src/data/mock/*.json`을 다시 만듭니다. 시드가 고정된 난수를 써서 몇 번을 실행해도 같은 결과가 나옵니다.
+생성 규칙을 바꾸면 `npm test`의 `src/data/mock/mockData.test.ts`가 데이터 기준(규모, 기간, 반품 연결, 위탁 잔량)을 검증합니다.
 
 ## 품질 검사
 
