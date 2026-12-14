@@ -9,6 +9,7 @@
 ```
 .
 ├── .github/workflows/ci.yml   # PR마다 자동 검사 (GitHub Actions)
+├── .github/workflows/deploy-pages.yml  # main 병합 시 GitHub Pages 배포
 ├── docs/                      # 설계·진행 문서
 ├── public/                    # 그대로 배포되는 정적 파일
 ├── src/
@@ -48,3 +49,13 @@
 ## CI
 - `.github/workflows/ci.yml`이 PR을 열거나 갱신할 때마다, 그리고 `main`에 푸시될 때 위 네 가지 검사를 차례로 실행합니다.
 - 모두 성공해야 PR을 병합합니다 (자동 병합 규칙은 [CLAUDE.md](../CLAUDE.md) 참고).
+
+## 테스트 배포 (GitHub Pages)
+- 주소: https://forlotto46only.github.io/project_11_book-sales-ledger/
+- `.github/workflows/deploy-pages.yml`이 `main`에 병합될 때마다 빌드해서 GitHub Pages에 올립니다. Actions 탭에서 "GitHub Pages 배포"를 직접 실행할 수도 있습니다.
+- 처음 한 번은 저장소 **Settings → Pages → Build and deployment → Source**를 **GitHub Actions**로 바꿔야 합니다.
+- Pages는 `/<저장소 이름>/` 아래에서 열리므로 `vite.config.ts`에서 빌드·미리보기 때만 `base`를 `/project_11_book-sales-ledger/`로 둡니다. 저장소 이름을 바꾸면 이 값도 바꿔야 합니다. 주소는 해시(`#/…`) 방식이라 새로고침해도 404가 나지 않습니다.
+- `npm run build` 후 `npm run preview`로 열면 배포본과 같은 경로(`http://localhost:4173/project_11_book-sales-ledger/`)에서 확인할 수 있습니다.
+- 주의
+  - 저장소가 공개라서 배포된 페이지도 주소를 아는 누구나 볼 수 있습니다. 실제 거래 데이터는 넣지 마세요.
+  - 입력한 데이터는 서버가 아니라 각자 브라우저(localStorage)에 저장됩니다. 다른 컴퓨터·브라우저와 공유되지 않고, 브라우저 기록을 지우거나 "가상 데이터 초기화"를 누르면 사라집니다.
