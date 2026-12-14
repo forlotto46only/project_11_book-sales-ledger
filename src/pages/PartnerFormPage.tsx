@@ -107,7 +107,7 @@ function PartnerForm({ partner, others }: { partner?: Partner; others: Partner[]
       </Field>
       {partner && (
         <p className="muted">
-          기본값을 바꿔도 이미 저장된 전표는 그대로입니다. 미정산 위탁 잔량의 공급가 금액만 새 공급률로 계산됩니다.
+          기본값을 바꿔도 이미 저장된 전표는 그대로입니다. 새 공급률은 이후 전표의 초깃값으로 쓰입니다. 미정산 위탁 잔량의 공급가 금액은 원 출고 공급률로 계산하므로 바뀌지 않습니다.
         </p>
       )}
       <label className="checkbox">

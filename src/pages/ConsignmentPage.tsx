@@ -69,7 +69,7 @@ function BalancesTab({ lookups }: { lookups: Lookups }) {
         </label>
       </div>
       <p className="muted">
-        잔량 = 위탁 출고 + 위탁 반품(음수) − 정산. 정가 금액은 현재 정가, 공급가 금액은 거래처 기본 공급률 기준입니다.
+        잔량 = 위탁 출고 + 위탁 반품(음수) − 정산. 정가 금액은 현재 정가, 공급가 금액은 현재 정가 × 원 위탁 출고 공급률(먼저 출고된 묶음부터) 기준입니다.
       </p>
       <Loadable state={state}>
         {(rows) => {

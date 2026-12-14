@@ -125,6 +125,6 @@ export interface ConsignmentBalance {
   remaining: number
   /** 잔량 × 현재 정가 */
   remainingListValue: Won
-  /** 잔량 × 현재 정가 × 거래처 기본 공급률 */
+  /** 잔량 × 현재 정가 × 원 위탁 출고 공급률 (남은 출고 묶음 선입선출, 묶음이 없는 수량은 거래처 기본 공급률) */
   remainingSupplyValue: Won
 }
