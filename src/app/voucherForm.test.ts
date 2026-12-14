@@ -10,6 +10,7 @@ import {
   parseRatePercent,
   previewLineAmount,
   returnLinesFromOrigin,
+  voidShortages,
   type LineDraft,
   type VoucherDraft,
 } from './voucherForm'
@@ -253,5 +254,67 @@ describe('화면 경고와 도메인 검증 규칙이 같은 결과를 낸다', 
       expect(screen.length).toBe(domain.warnings.length)
       expect(screen.length).toBe(qty > 5 ? 1 : 0)
     }
+  })
+})
+
+describe('voidShortages (위탁 출고 취소 시 잔량 음수 경고)', () => {
+  const shipment = (patch: Partial<ShipmentVoucher> = {}): ShipmentVoucher => ({
+    id: 'VC-2026-00010',
+    kind: 'shipment',
+    tradeType: 'consignment',
+    date: '2026-01-05',
+    partnerId: 'PT001',
+    status: 'active',
+    createdAt: '2026-01-05T10:00:00+09:00',
+    lines: [
+      { bookId: 'BK0001', quantity: 20, listPrice: 18000, supplyRateBp: 6000, amount: 216000 },
+      { bookId: 'BK0002', quantity: 3, listPrice: 15000, supplyRateBp: 6000, amount: 27000 },
+    ],
+    ...patch,
+  })
+
+  it('이미 정산된 수량이 있어 취소 후 잔량이 음수가 되는 도서만 알린다', () => {
+    // BK0001: 20부 출고 중 15부 정산 → 잔량 5, 취소하면 -15
+    // BK0002: 3부 출고, 잔량 3 → 취소하면 0 (경고 없음)
+    expect(voidShortages(shipment(), [balance('BK0001', 5), balance('BK0002', 3)])).toEqual([
+      { bookId: 'BK0001', before: 5, change: -20, after: -15 },
+    ])
+  })
+
+  it('잔량 목록에 없는 도서는 잔량 0으로 본다', () => {
+    expect(voidShortages(shipment(), [balance('BK0001', 20)])).toEqual([
+      { bookId: 'BK0002', before: 0, change: -3, after: -3 },
+    ])
+  })
+
+  it('같은 도서가 여러 줄이면 합쳐서 본다', () => {
+    const v = shipment({
+      lines: [
+        { bookId: 'BK0001', quantity: 4, listPrice: 18000, supplyRateBp: 6000, amount: 43200 },
+        { bookId: 'BK0001', quantity: 4, listPrice: 18000, supplyRateBp: 6000, amount: 43200 },
+      ],
+    })
+    expect(voidShortages(v, [balance('BK0001', 7)])).toEqual([{ bookId: 'BK0001', before: 7, change: -8, after: -1 }])
+    expect(voidShortages(v, [balance('BK0001', 8)])).toEqual([])
+  })
+
+  it('다른 거래처의 잔량은 쓰지 않는다', () => {
+    const other = { ...balance('BK0001', 100), partnerId: 'PT003' }
+    expect(voidShortages(shipment(), [other, balance('BK0002', 3)])).toHaveLength(1)
+  })
+
+  it('현매 출고, 취소된 전표는 경고 대상이 아니다', () => {
+    expect(voidShortages(shipment({ tradeType: 'firm' }), [])).toEqual([])
+    expect(voidShortages(shipment({ status: 'void' }), [])).toEqual([])
+  })
+
+  it('반품·정산 전표 취소는 잔량을 늘리므로 경고하지 않는다', () => {
+    const settlement = {
+      ...shipment(),
+      kind: 'settlement' as const,
+      tradeType: 'consignment' as const,
+      settlementPeriod: { from: '2026-01-01', to: '2026-01-31' },
+    }
+    expect(voidShortages(settlement, [])).toEqual([])
   })
 })

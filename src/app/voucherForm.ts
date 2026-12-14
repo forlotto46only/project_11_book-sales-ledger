@@ -10,6 +10,7 @@ import type {
   ShipmentVoucher,
   ReturnVoucher,
   TradeType,
+  Voucher,
   VoucherInput,
   VoucherKind,
 } from '../domain/types'
@@ -241,4 +242,31 @@ export function returnLinesFromOrigin(
     })
   })
   return lines
+}
+
+/** 모든 날짜를 포함하는 기준일. 취소 전 "지금까지의 전체 잔량"을 볼 때 쓴다 */
+export const ALL_DATES_AS_OF: IsoDate = '9999-12-31'
+
+/**
+ * 위탁 출고 전표를 취소하면 미정산 위탁 잔량이 0보다 작아지는 도서를 찾는다 (화면 경고용).
+ * 이미 정산·반품된 수량이 있는 위탁 출고를 취소하면 잔량이 음수가 된다.
+ * balances는 reports.consignmentBalances(ALL_DATES_AS_OF, 거래처)의 결과 — 목록에 없는 도서는 잔량 0으로 본다.
+ * 현매 전표, 반품·정산 전표의 취소는 잔량을 줄이지 않으므로 빈 목록.
+ */
+export function voidShortages(
+  voucher: Voucher,
+  balances: readonly ConsignmentBalance[],
+): Array<{ bookId: string; before: number; change: number; after: number }> {
+  if (voucher.status !== 'active' || voucher.kind !== 'shipment' || voucher.tradeType !== 'consignment') return []
+  const delta = new Map<string, number>()
+  for (const line of voucher.lines) delta.set(line.bookId, (delta.get(line.bookId) ?? 0) - line.quantity)
+  const remainingOf = new Map(
+    balances.filter((b) => b.partnerId === voucher.partnerId).map((b) => [b.bookId, b.remaining]),
+  )
+  const result: Array<{ bookId: string; before: number; change: number; after: number }> = []
+  for (const [bookId, change] of delta) {
+    const before = remainingOf.get(bookId) ?? 0
+    if (before + change < 0) result.push({ bookId, before, change, after: before + change })
+  }
+  return result
 }
