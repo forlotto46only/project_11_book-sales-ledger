@@ -1,11 +1,50 @@
 import './App.css'
+import type { Route } from './app/router'
+import { useRoute } from './app/useHashRoute'
+import { Layout } from './components/Layout'
+import { BookDetailPage, BooksPage } from './pages/BooksPage'
+import { ConsignmentPage } from './pages/ConsignmentPage'
+import { DashboardPage } from './pages/DashboardPage'
+import { NotFoundPage } from './pages/NotFoundPage'
+import { PartnerDetailPage, PartnersPage } from './pages/PartnersPage'
+import { ReportsPage } from './pages/ReportsPage'
+import { VoucherDetailPage } from './pages/VoucherDetailPage'
+import { VoucherFormPage } from './pages/VoucherFormPage'
+import { VouchersPage } from './pages/VouchersPage'
 
-function App() {
+function Page({ route }: { route: Route }) {
+  switch (route.name) {
+    case 'dashboard':
+      return <DashboardPage />
+    case 'vouchers':
+      return <VouchersPage />
+    case 'voucherNew':
+      return <VoucherFormPage key={route.kind} kind={route.kind} />
+    case 'voucherDetail':
+      return <VoucherDetailPage key={route.id} id={route.id} />
+    case 'consignment':
+      return <ConsignmentPage />
+    case 'reports':
+      return <ReportsPage />
+    case 'books':
+      return <BooksPage />
+    case 'bookDetail':
+      return <BookDetailPage key={route.id} id={route.id} />
+    case 'partners':
+      return <PartnersPage />
+    case 'partnerDetail':
+      return <PartnerDetailPage key={route.id} id={route.id} />
+    case 'notFound':
+      return <NotFoundPage path={route.path} />
+  }
+}
+
+function App({ onResetData }: { onResetData?: () => void }) {
+  const route = useRoute()
   return (
-    <main className="app">
-      <h1>출판사 매출 장부</h1>
-      <p>프로젝트 준비 중입니다. 도서·거래처·거래 화면이 곧 추가됩니다.</p>
-    </main>
+    <Layout route={route} onResetData={onResetData}>
+      <Page route={route} />
+    </Layout>
   )
 }
 
