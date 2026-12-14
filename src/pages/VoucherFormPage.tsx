@@ -20,6 +20,7 @@ import {
 import { Money, Qty } from '../components/Money'
 import { ErrorMessage, Loadable } from '../components/Status'
 import { useRepositories } from '../data'
+import { consignmentLots, lotsByRate, type ConsignmentLot } from '../domain/consignmentLots'
 import type { ConsignmentBalance, ReturnVoucher, ShipmentVoucher, TradeType, VoucherKind } from '../domain/types'
 
 let keySeq = 0
@@ -91,6 +92,14 @@ function VoucherForm({ kind, lookups }: { kind: VoucherKind; lookups: Lookups })
   )
   const balances = useAsync(loadBalances)
 
+  // 위탁 정산: 도서별로 아직 정산되지 않은 위탁 출고 묶음 (원 출고 공급률을 채우는 데 쓴다)
+  const loadLots = useCallback(async (): Promise<Map<string, ConsignmentLot[]>> => {
+    if (kind !== 'settlement' || !draft.partnerId) return new Map()
+    const list = await vouchers.list({ partnerId: draft.partnerId, tradeType: 'consignment', to: draft.date })
+    return consignmentLots(list, draft.partnerId, draft.date)
+  }, [vouchers, kind, draft.partnerId, draft.date])
+  const lots = useAsync(loadLots)
+
   // 반품: 원 출고 전표 후보 (같은 거래처·같은 거래 방식)
   const loadOrigins = useCallback(async (): Promise<ShipmentVoucher[]> => {
     if (kind !== 'return' || !draft.partnerId) return []
@@ -140,16 +149,20 @@ function VoucherForm({ kind, lookups }: { kind: VoucherKind; lookups: Lookups })
     if (kind !== 'settlement') return []
     return (balances.data ?? [])
       .filter((b) => b.remaining > 0)
-      .map((b) => ({
-        key: b.bookId,
-        bookId: b.bookId,
-        quantity: '',
-        listPrice: String(lookups.bookById.get(b.bookId)?.listPrice ?? ''),
-        supplyRate: defaultRate,
-        limit: b.remaining,
-        ...settleInputs[b.bookId],
-      }))
-  }, [kind, balances.data, lookups.bookById, defaultRate, settleInputs])
+      .map((b) => {
+        // 원 위탁 출고의 공급률 (가장 먼저 출고된 미정산 묶음). 출고 기록이 없으면 거래처 기본 공급률
+        const firstLot = lots.data?.get(b.bookId)?.[0]
+        return {
+          key: b.bookId,
+          bookId: b.bookId,
+          quantity: '',
+          listPrice: String(lookups.bookById.get(b.bookId)?.listPrice ?? ''),
+          supplyRate: firstLot ? formatRateInput(firstLot.supplyRateBp) : defaultRate,
+          limit: b.remaining,
+          ...settleInputs[b.bookId],
+        }
+      })
+  }, [kind, balances.data, lots.data, lookups.bookById, defaultRate, settleInputs])
 
   const effective: VoucherDraft = kind === 'settlement' ? { ...draft, lines: settlementLines } : draft
   const result = draftToInput(effective)
@@ -381,6 +394,7 @@ function VoucherForm({ kind, lookups }: { kind: VoucherKind; lookups: Lookups })
                           ))}
                         </select>
                       )}
+                      {kind === 'settlement' && <RateMix lots={lots.data?.get(line.bookId)} quantity={line.quantity} />}
                       {errors.length > 0 && <div className="line-error">{errors.join(' · ')}</div>}
                     </td>
                     {(kind === 'settlement' || fromOrigin) && (
@@ -499,5 +513,22 @@ function VoucherForm({ kind, lookups }: { kind: VoucherKind; lookups: Lookups })
         <a href={href('/vouchers')}>취소</a>
       </div>
     </form>
+  )
+}
+
+/**
+ * 위탁 정산 줄: 미정산 부수가 여러 공급률로 출고됐으면 공급률별 부수를 알려 준다.
+ * 입력한 판매 보고 수량이 첫 공급률의 부수를 넘으면 경고 (줄을 나눠 입력하도록 안내).
+ */
+function RateMix({ lots, quantity }: { lots: ConsignmentLot[] | undefined; quantity: string }) {
+  const rates = lotsByRate(lots ?? [])
+  if (rates.length < 2) return null
+  const qty = Number(quantity.replace(/,/g, '')) || 0
+  const over = qty > rates[0].quantity
+  return (
+    <div className={over ? 'line-warning' : 'muted small'}>
+      출고 공급률: {rates.map((r) => `${formatRateInput(r.supplyRateBp)}% ${r.quantity.toLocaleString('ko-KR')}부`).join(', ')}
+      {over && ` · ${formatRateInput(rates[0].supplyRateBp)}% 부수를 넘습니다. 공급률이 다른 부수는 정산 전표를 나눠 입력하세요`}
+    </div>
   )
 }

@@ -545,6 +545,15 @@ rect.series-2 {
   font-size: 0.82rem;
 }
 
+.line-warning {
+  color: #6b4a00;
+  font-size: 0.82rem;
+}
+
+.small {
+  font-size: 0.82rem;
+}
+
 .form-footer {
   display: flex;
   flex-wrap: wrap;
