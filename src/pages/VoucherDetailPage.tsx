@@ -3,25 +3,31 @@ import { TRADE_TYPE_LABELS, VOUCHER_KIND_LABELS } from '../app/labels'
 import { href } from '../app/router'
 import { useAsync } from '../app/useAsync'
 import { useLookups } from '../app/useLookups'
+import { ALL_DATES_AS_OF, voidShortages } from '../app/voucherForm'
 import { Money, Qty } from '../components/Money'
 import { ErrorMessage, Loadable } from '../components/Status'
 import { useRepositories } from '../data'
 import { formatRateBp } from '../domain/money'
 
 export function VoucherDetailPage({ id }: { id: string }) {
-  const { vouchers } = useRepositories()
+  const { vouchers, reports } = useRepositories()
   const lookups = useLookups()
   const load = useCallback(async () => {
     const voucher = await vouchers.get(id)
-    if (!voucher) return { voucher: null, linkedReturns: [] }
+    if (!voucher) return { voucher: null, linkedReturns: [], shortages: [] }
     const linkedReturns =
       voucher.kind === 'shipment'
         ? (await vouchers.list({ kind: 'return', partnerId: voucher.partnerId, includeVoid: true })).filter(
             (v) => v.kind === 'return' && v.originVoucherId === voucher.id,
           )
         : []
-    return { voucher, linkedReturns }
-  }, [vouchers, id])
+    // 위탁 출고를 취소하면 이미 정산·반품된 수량 때문에 잔량이 음수가 될 수 있다 → 취소 전에 경고
+    const shortages =
+      voucher.status === 'active' && voucher.kind === 'shipment' && voucher.tradeType === 'consignment'
+        ? voidShortages(voucher, await reports.consignmentBalances(ALL_DATES_AS_OF, voucher.partnerId))
+        : []
+    return { voucher, linkedReturns, shortages }
+  }, [vouchers, reports, id])
   const state = useAsync(load)
   const [voidReason, setVoidReason] = useState('')
   const [confirming, setConfirming] = useState(false)
@@ -44,7 +50,7 @@ export function VoucherDetailPage({ id }: { id: string }) {
         <a href={href('/vouchers')}>← 전표 목록</a>
       </p>
       <Loadable state={state}>
-        {({ voucher, linkedReturns }) => {
+        {({ voucher, linkedReturns, shortages }) => {
           if (!voucher) return <h1>전표를 찾을 수 없습니다: {id}</h1>
           const totalQty = voucher.lines.reduce((s, l) => s + l.quantity, 0)
           const totalAmount = voucher.lines.reduce((s, l) => s + l.amount, 0)
@@ -194,6 +200,20 @@ export function VoucherDetailPage({ id }: { id: string }) {
                       </button>
                     )}
                   </div>
+                  {confirming && shortages.length > 0 && (
+                    <div className="warning" role="alert">
+                      <p>
+                        <strong>이 위탁 출고를 취소하면 미정산 위탁 잔량이 0보다 작아집니다.</strong> 이미 정산·반품된
+                        수량이 있는지 확인하세요. 먼저 관련 정산·반품 전표를 바로잡는 것이 좋습니다.
+                      </p>
+                      {shortages.map((s) => (
+                        <p key={s.bookId}>
+                          {lookups.data?.bookTitle(s.bookId) ?? s.bookId}: 잔량 {s.before.toLocaleString('ko-KR')}부에서{' '}
+                          {(-s.change).toLocaleString('ko-KR')}부를 빼면 {s.after.toLocaleString('ko-KR')}부
+                        </p>
+                      ))}
+                    </div>
+                  )}
                   {actionError !== undefined && <ErrorMessage error={actionError} />}
                 </section>
               )}
