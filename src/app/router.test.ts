@@ -29,9 +29,19 @@ describe('parseRoute', () => {
     expect(parseRoute('#/partners/PT003')).toEqual({ name: 'partnerDetail', id: 'PT003' })
   })
 
+  it('도서·거래처 등록과 수정', () => {
+    expect(parseRoute('#/books/new')).toEqual({ name: 'bookForm' })
+    expect(parseRoute('#/books/BK0001/edit')).toEqual({ name: 'bookForm', id: 'BK0001' })
+    expect(parseRoute('#/partners/new')).toEqual({ name: 'partnerForm' })
+    expect(parseRoute('#/partners/PT003/edit')).toEqual({ name: 'partnerForm', id: 'PT003' })
+    expect(parseRoute('#/partners/PT003/other').name).toBe('notFound')
+    expect(menuOf({ name: 'bookForm' })).toBe('books')
+  })
+
   it('모르는 경로는 notFound', () => {
     expect(parseRoute('#/nothing/here')).toEqual({ name: 'notFound', path: '/nothing/here' })
     expect(parseRoute('#/books/BK0001/extra').name).toBe('notFound')
+    expect(parseRoute('#/books/BK0001/edit/x').name).toBe('notFound')
   })
 })
 

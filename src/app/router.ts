@@ -14,8 +14,10 @@ export type Route =
   | { name: 'reports' }
   | { name: 'books' }
   | { name: 'bookDetail'; id: string }
+  | { name: 'bookForm'; id?: string }
   | { name: 'partners' }
   | { name: 'partnerDetail'; id: string }
+  | { name: 'partnerForm'; id?: string }
   | { name: 'notFound'; path: string }
 
 const NEW_KINDS: Record<string, VoucherKind> = {
@@ -57,11 +59,15 @@ export function parseRoute(hash: string): Route {
       break
     case 'books':
       if (segments.length === 1) return { name: 'books' }
+      if (segments.length === 2 && second === 'new') return { name: 'bookForm' }
       if (segments.length === 2) return { name: 'bookDetail', id: second }
+      if (segments.length === 3 && third === 'edit') return { name: 'bookForm', id: second }
       break
     case 'partners':
       if (segments.length === 1) return { name: 'partners' }
+      if (segments.length === 2 && second === 'new') return { name: 'partnerForm' }
       if (segments.length === 2) return { name: 'partnerDetail', id: second }
+      if (segments.length === 3 && third === 'edit') return { name: 'partnerForm', id: second }
       break
   }
   return { name: 'notFound', path }
@@ -88,9 +94,11 @@ export function menuOf(route: Route): string {
       return 'vouchers'
     case 'books':
     case 'bookDetail':
+    case 'bookForm':
       return 'books'
     case 'partners':
     case 'partnerDetail':
+    case 'partnerForm':
       return 'partners'
     default:
       return route.name

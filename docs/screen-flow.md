@@ -67,7 +67,8 @@
 | 집계 (월별·도서별·거래처별, 반품률) | `src/pages/ReportsPage.tsx` | 완료 |
 | 위탁 현황 (미정산 잔량, 반품 조회) | `src/pages/ConsignmentPage.tsx` | 완료 |
 | 전표 목록·상세·취소 | `src/pages/VouchersPage.tsx`, `VoucherDetailPage.tsx` | 완료 |
-| 도서·거래처 목록·상세 | `src/pages/BooksPage.tsx`, `PartnersPage.tsx` | 완료 (등록·수정은 다음 작업) |
+| 도서·거래처 목록·상세 | `src/pages/BooksPage.tsx`, `PartnersPage.tsx` | 완료 |
+| 도서·거래처 등록·수정 (`/books/new`, `/books/:id/edit`, `/partners/new`, `/partners/:id/edit`) | `src/pages/BookFormPage.tsx`, `PartnerFormPage.tsx`, `src/app/catalogForm.ts` | 완료 |
 | 출고·반품·위탁 정산 입력 | `src/pages/VoucherFormPage.tsx`, `src/app/voucherForm.ts` | 완료 |
 
 구현하면서 정한 내용:
@@ -88,3 +89,10 @@
 - **공급률 입력**은 % 문자열("65.5")을 문자열 그대로 만분율 정수(6550)로 바꾼다. 부동소수점 계산을 거치지 않는다.
 - **위탁 잔량 음수 경고**: 위탁 반품·정산 수량이 전표 날짜 기준 미정산 잔량보다 많으면 저장 버튼 위에 경고를 띄우고, "확인했습니다"를 체크해야 저장된다. 잔량은 기존 `reports.consignmentBalances(날짜, 거래처)`로 가져와 계산하므로 **리포지토리 인터페이스는 바꾸지 않았다.** 이 계산이 도메인 검증(`checkVoucherInput`의 경고)과 같은 결과를 내는지 테스트로 확인한다.
 - 저장하면 새 전표 상세 화면으로 이동한다. 저장 시 리포지토리가 돌려준 검증 오류는 저장 버튼 위에 그대로 보여 준다.
+
+### 도서·거래처 등록·수정
+
+- 저장 전에 칸별로 오류를 보여 준다: 도서는 서명·저자·ISBN-13 체크숫자·중복 ISBN(하이픈 무시)·정가(원 단위 정수)·발행일, 거래처는 이름(빈 값·같은 이름)·기본 공급률(0.01~100%, 소수 둘째 자리까지).
+- 정가·기본 공급률을 바꿔도 **이미 저장된 전표는 그대로**다(전표에 당시 값이 저장됨). 바뀐 값은 새 전표의 초깃값과 미정산 위탁 잔량 금액 계산에만 쓰인다. 수정 화면에 이 안내를 띄운다.
+- 도서·거래처는 삭제하지 않는다. 도서는 "절판", 거래처는 "거래 중지"로 바꾸며, 거래 중지 거래처는 전표 입력의 거래처 목록에서 빠진다.
+- 저장은 기존 `books.create/update`, `partners.create/update`를 그대로 쓴다(인터페이스 변경 없음).
