@@ -34,6 +34,11 @@ export function PartnersPage() {
     <section>
       <div className="page-head">
         <h1>거래처</h1>
+        <div className="actions">
+          <a className="button" href={href('/partners/new')}>
+            거래처 등록
+          </a>
+        </div>
       </div>
       <div className="filters">
         <label>
@@ -138,6 +143,9 @@ export function PartnerDetailPage({ id }: { id: string }) {
               <div className="page-head">
                 <h1>{partner.name}</h1>
                 <div className="actions">
+                  <a className="button" href={href('/partners', id, 'edit')}>
+                    수정
+                  </a>
                   <a className="button" href={`${href('/vouchers/new/shipment')}?partner=${encodeURIComponent(id)}`}>
                     출고 입력
                   </a>

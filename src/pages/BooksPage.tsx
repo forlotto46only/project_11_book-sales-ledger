@@ -28,6 +28,11 @@ export function BooksPage() {
     <section>
       <div className="page-head">
         <h1>도서</h1>
+        <div className="actions">
+          <a className="button" href={href('/books/new')}>
+            도서 등록
+          </a>
+        </div>
       </div>
       <div className="filters">
         <label>
@@ -123,7 +128,14 @@ export function BookDetailPage({ id }: { id: string }) {
           const { book, summary, byPartner, list } = data
           return (
             <>
-              <h1>{book.title}</h1>
+              <div className="page-head">
+                <h1>{book.title}</h1>
+                <div className="actions">
+                  <a className="button" href={href('/books', book.id, 'edit')}>
+                    수정
+                  </a>
+                </div>
+              </div>
               <dl className="stats">
                 <dt>저자</dt>
                 <dd>{book.author}</dd>
