@@ -7,7 +7,9 @@
  * | 반품             | 매출 − (음수) | 위탁 재고 −           |
  * | 위탁 정산        | —            | 매출 +, 위탁 재고 −   |
  */
+import { consignmentLots, type ConsignmentLot } from './consignmentLots'
 import { calcLineAmount } from './money'
+import { compareVouchers } from './voucherOrder'
 import type {
   Book,
   ConsignmentBalance,
@@ -20,6 +22,8 @@ import type {
   Voucher,
   VoucherLine,
 } from './types'
+
+export { compareVouchers }
 
 export interface LineEntry {
   voucher: Voucher
@@ -179,8 +183,32 @@ export function balanceKey(partnerId: string, bookId: string): string {
 }
 
 /**
+ * 미정산 잔량의 공급가 기준 금액.
+ * 위탁 정산은 원 위탁 출고의 공급률로 하므로(docs/decisions.md "위탁 정산 공급률"),
+ * 잔량을 남은 출고 묶음(선입선출)으로 나눠 묶음별로 현재 정가 × 출고 공급률을 계산해 더한다.
+ * 묶음으로 설명되지 않는 수량(잔량 음수 포함)은 거래처 기본 공급률로 계산한다.
+ */
+export function remainingSupplyValue(
+  listPrice: number,
+  defaultSupplyRateBp: number,
+  remaining: number,
+  lots: readonly ConsignmentLot[],
+): number {
+  let left = remaining
+  let total = 0
+  for (const lot of lots) {
+    if (left <= 0) break
+    const used = Math.min(lot.remaining, left)
+    total += calcLineAmount(listPrice, lot.supplyRateBp, used)
+    left -= used
+  }
+  if (left !== 0) total += calcLineAmount(listPrice, defaultSupplyRateBp, left)
+  return total
+}
+
+/**
  * 미정산 위탁 잔량 (asOf 날짜까지). 잔량이 0인 줄은 뺀다.
- * 금액은 현재 정가 기준과, 현재 정가 × 거래처 기본 공급률 기준 두 가지.
+ * 금액은 현재 정가 기준과, 현재 정가 × 원 위탁 출고 공급률 기준(remainingSupplyValue) 두 가지.
  */
 export function consignmentBalances(
   vouchers: readonly Voucher[],
@@ -192,6 +220,15 @@ export function consignmentBalances(
   const bookById = new Map(books.map((b) => [b.id, b]))
   const partnerById = new Map(partners.map((p) => [p.id, p]))
   const rows: ConsignmentBalance[] = []
+  const lotsByPartner = new Map<string, Map<string, ConsignmentLot[]>>()
+  const lotsOf = (pid: string, bookId: string): ConsignmentLot[] => {
+    let lots = lotsByPartner.get(pid)
+    if (!lots) {
+      lots = consignmentLots(vouchers, pid, asOf)
+      lotsByPartner.set(pid, lots)
+    }
+    return lots.get(bookId) ?? []
+  }
   for (const q of consignmentQuantities(vouchers, asOf, partnerId).values()) {
     const remaining = q.shipped + q.returned - q.settled
     if (remaining === 0) continue
@@ -203,7 +240,12 @@ export function consignmentBalances(
       ...q,
       remaining,
       remainingListValue: book.listPrice * remaining,
-      remainingSupplyValue: calcLineAmount(book.listPrice, partner.defaultSupplyRateBp, remaining),
+      remainingSupplyValue: remainingSupplyValue(
+        book.listPrice,
+        partner.defaultSupplyRateBp,
+        remaining,
+        lotsOf(q.partnerId, q.bookId),
+      ),
     })
   }
   return rows.sort((a, b) =>
@@ -223,10 +265,4 @@ export function findReturns(
     .filter((v) => !filter.tradeType || v.tradeType === filter.tradeType)
     .filter((v) => !filter.bookId || v.lines.some((l) => l.bookId === filter.bookId))
     .sort(compareVouchers)
-}
-
-/** 날짜 오름차순, 같은 날은 ID 순 */
-export function compareVouchers(a: Voucher, b: Voucher): number {
-  if (a.date !== b.date) return a.date < b.date ? -1 : 1
-  return a.id < b.id ? -1 : a.id > b.id ? 1 : 0
 }

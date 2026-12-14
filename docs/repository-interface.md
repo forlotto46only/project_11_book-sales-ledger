@@ -72,7 +72,7 @@ export interface ConsignmentBalance {
   shipped: number; returned: number; settled: number;
   remaining: number;          // shipped + returned - settled
   remainingListValue: Won;    // 정가 기준 금액
-  remainingSupplyValue: Won;  // 거래처 기본 공급률 기준 금액
+  remainingSupplyValue: Won;  // 원 위탁 출고 공급률 기준 금액 (남은 묶음 선입선출, 없으면 거래처 기본 공급률)
 }
 
 export interface ReportRepository {

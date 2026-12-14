@@ -4,11 +4,13 @@ import {
   findReturns,
   monthlySummary,
   monthsBetween,
+  remainingSupplyValue,
   salesSummary,
   summaryByBook,
   summaryByPartner,
 } from './report'
-import { fxBooks, fxPartners, fxVouchers } from './testFixtures'
+import { fxBooks, fxPartners, fxVouchers, line } from './testFixtures'
+import type { Voucher } from './types'
 
 const YEAR = { from: '2026-01-01', to: '2026-12-31' }
 
@@ -89,6 +91,19 @@ describe('consignmentBalances (미정산 위탁 잔량)', () => {
     ])
   })
 
+  it('공급가 금액은 남은 출고 묶음의 공급률로 계산한다 (선입선출)', () => {
+    const at = (date: string) => `${date}T10:00:00+09:00`
+    const vs: Voucher[] = [
+      { id: 'S1', kind: 'shipment', tradeType: 'consignment', date: '2026-01-01', partnerId: 'PT003', status: 'active', createdAt: at('2026-01-01'), lines: [line('BK0001', 10, 18000, 6500)] },
+      { id: 'S2', kind: 'shipment', tradeType: 'consignment', date: '2026-02-01', partnerId: 'PT003', status: 'active', createdAt: at('2026-02-01'), lines: [line('BK0001', 10, 18000, 5500)] },
+      { id: 'T1', kind: 'settlement', tradeType: 'consignment', date: '2026-03-01', partnerId: 'PT003', settlementPeriod: { from: '2026-02-01', to: '2026-02-28' }, status: 'active', createdAt: at('2026-03-01'), lines: [line('BK0001', 4, 18000, 6500)] },
+    ]
+    const [row] = consignmentBalances(vs, fxBooks, fxPartners, '2026-12-31')
+    expect(row.remaining).toBe(16)
+    // 65% 묶음 6부 + 55% 묶음 10부 (거래처 기본 60%가 아니라)
+    expect(row.remainingSupplyValue).toBe(70200 + 99000)
+  })
+
   it('기준일 이후 전표는 반영하지 않는다', () => {
     const [row] = consignmentBalances(fxVouchers, fxBooks, fxPartners, '2026-02-10')
     expect(row.remaining).toBe(17)
@@ -96,6 +111,24 @@ describe('consignmentBalances (미정산 위탁 잔량)', () => {
 
   it('현매 거래는 위탁 잔량에 들어가지 않는다', () => {
     expect(consignmentBalances(fxVouchers, fxBooks, fxPartners, '2026-12-31', 'PT001')).toEqual([])
+  })
+})
+
+describe('remainingSupplyValue (미정산 공급가)', () => {
+  const lot = (supplyRateBp: number, remaining: number) => ({ voucherId: 'S', lineIndex: 0, date: '2026-01-01', supplyRateBp, remaining })
+
+  it('묶음 공급률별로 원 미만을 버리고 더한다', () => {
+    // 9,999 × 65.55% × 3 = 19,663.0335 → 19,663 / 9,999 × 50% × 1 = 4,999.5 → 4,999
+    expect(remainingSupplyValue(9999, 6000, 4, [lot(6555, 3), lot(5000, 5)])).toBe(19663 + 4999)
+  })
+
+  it('묶음으로 설명되지 않는 수량은 거래처 기본 공급률로 계산한다', () => {
+    expect(remainingSupplyValue(10000, 6000, 5, [lot(5000, 2)])).toBe(10000 + 18000)
+    expect(remainingSupplyValue(10000, 6000, 3, [])).toBe(18000)
+  })
+
+  it('잔량이 음수면 기본 공급률로 음수 금액을 낸다', () => {
+    expect(remainingSupplyValue(10000, 6000, -2, [lot(5000, 5)])).toBe(-12000)
   })
 })
 

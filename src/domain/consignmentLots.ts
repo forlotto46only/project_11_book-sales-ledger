@@ -10,7 +10,7 @@
  * - 뺄 묶음이 모자라면 남은 수량은 무시한다 (잔량 음수 경고는 report.consignmentBalances 쪽 몫).
  * 취소 전표, 현매 전표, asOf 이후 전표는 보지 않는다.
  */
-import { compareVouchers } from './report'
+import { compareVouchers } from './voucherOrder'
 import type { IsoDate, RateBp, Voucher } from './types'
 
 export interface ConsignmentLot {
