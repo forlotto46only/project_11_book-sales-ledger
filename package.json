@@ -10,7 +10,8 @@
     "lint": "eslint .",
     "test": "vitest run",
     "test:watch": "vitest",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "generate:mock": "node scripts/generate-mock-data.ts"
   },
   "dependencies": {
     "react": "^19.3.1",
